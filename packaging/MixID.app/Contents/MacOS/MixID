@@ -1,0 +1,53 @@
+#!/bin/bash
+# MixID launcher. First run: installs what it needs in a Terminal window. After that: opens the app.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+APPDIR="$(cd "$(dirname "$0")/../.." && pwd)"
+SUPPORT="$HOME/Library/Application Support/MixID"
+VENV="$SUPPORT/.venv"
+mkdir -p "$SUPPORT"
+
+ready() {
+  [ -x "$VENV/bin/python" ] && command -v yt-dlp >/dev/null && command -v ffmpeg >/dev/null \
+    && "$VENV/bin/python" -c "import shazamio, aiohttp, webview, numpy" >/dev/null 2>&1
+}
+
+if ! ready; then
+  SETUP="$SUPPORT/setup.command"
+  {
+    echo '#!/bin/bash'
+    printf 'APPDIR=%q\nRES=%q\nVENV=%q\n' "$APPDIR" "$RES" "$VENV"
+    cat <<'RUN'
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+clear; echo "MixID setup (one time, a few minutes)"; echo
+if ! command -v brew >/dev/null; then
+  echo "MixID uses Homebrew, the standard free installer for Mac tools. Installing it now."
+  echo "When asked, type your Mac login password (nothing shows as you type) and press Return."
+  echo "If it asks to install Apple's Command Line Tools, let it; that can take a few minutes."; echo
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || {
+    echo; echo "Homebrew didn't install. Your Mac account may need to be an administrator."
+    echo "You can also install it from brew.sh, then open MixID again."; read -n1; exit 1; }
+  for B in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$B" ] && eval "$("$B" shellenv)"; done
+  command -v brew >/dev/null || { echo "Homebrew installed but can't be found. Open MixID again."; read -n1; exit 1; }
+  echo; echo "Homebrew is ready."; echo
+fi
+brew install yt-dlp ffmpeg python@3.12 || { echo "Homebrew install failed."; read -n1; exit 1; }
+PY="$(brew --prefix python@3.12)/bin/python3.12"
+[ -x "$VENV/bin/python" ] || "$PY" -m venv "$VENV"
+"$VENV/bin/pip" install -q --upgrade pip
+"$VENV/bin/pip" install -q --upgrade shazamio aiohttp requests pywebview numpy || { echo "Python packages failed to install."; read -n1; exit 1; }
+chmod +x "$RES/mixid-cli"
+ln -sf "$RES/mixid-cli" "$(brew --prefix)/bin/mixid" 2>/dev/null && echo "Terminal command installed: mixid \"URL\""
+echo; echo "Setup done. Opening MixID..."
+open "$APPDIR"
+sleep 2
+osascript -e 'tell application "Terminal" to close (every window whose name contains "setup.command")' >/dev/null 2>&1 &
+RUN
+  } > "$SETUP"
+  chmod +x "$SETUP"
+  open -a Terminal "$SETUP"
+  exit 0
+fi
+
+cd "$SUPPORT"
+exec "$VENV/bin/python" "$RES/server.py" >> "$SUPPORT/app.log" 2>&1

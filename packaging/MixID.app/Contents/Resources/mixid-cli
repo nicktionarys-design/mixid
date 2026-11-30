@@ -1,0 +1,5 @@
+#!/bin/bash
+# Terminal command: `mixid URL`. Uses the MixID app's environment.
+SELF="$(readlink "$0" || echo "$0")"
+RES="$(cd "$(dirname "$SELF")" && pwd)"
+exec "$HOME/Library/Application Support/MixID/.venv/bin/python" "$RES/mixid.py" "$@"
