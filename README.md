@@ -1,6 +1,6 @@
 # MixID
 
-A personal Mac app that finds the songs in long DJ mixes (YouTube and more), then helps you prep and review your own sets with Serato.
+A personal Mac app that finds the songs in long DJ mixes (on YouTube), then helps you prep and review your own sets with Serato.
 
 It runs as a local web app (aiohttp on 127.0.0.1) inside a native window (pywebview). All data stays on your Mac in `~/Library/Application Support/MixID`.
 
