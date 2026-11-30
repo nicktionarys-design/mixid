@@ -2422,8 +2422,8 @@ function renderSettings() {
     <div class="sett"><h3>Files and upkeep</h3>
       <div class="srow"><div class="l"><b>Tracklists folder</b><small>${esc(state.out_dir || "")}</small></div><button data-s="folder">Open</button></div>
       <div class="srow"><div class="l"><b>yt-dlp</b><small>${yt.updating ? "Updating..." : yt.version ? `Version ${esc(yt.version)}${yt.last_check ? ", checked " + new Date(yt.last_check * 1000).toLocaleDateString() : ""}. Updates weekly on its own.` : "Keeps YouTube downloads working. Updates weekly on its own."}</small></div><button data-s="ytdlp">Update now</button></div>
-      <div class="srow"><div class="l"><b>Install an update</b><small>Pick the new MixID zip. MixID checks it, swaps it in, keeps your settings and data, and reopens. The old version is kept in MixID's data folder (previous) just in case.</small><div id="updMsg" style="margin-top:4px;font-size:13px"></div></div>
-        <label class="btnlike"><input type="file" id="updFile" accept=".zip" hidden>Choose zip...</label></div>
+      <div class="srow"><div class="l"><b>Install an update</b><small>Pick the new MixID .dmg you downloaded (a .zip works too). MixID checks it, swaps it in, keeps your settings and data, and reopens. The old version is kept in MixID's data folder (previous) just in case.</small><div id="updMsg" style="margin-top:4px;font-size:13px"></div></div>
+        <label class="btnlike"><input type="file" id="updFile" accept=".dmg,.zip" hidden>Choose file...</label></div>
       <div class="srow"><div class="l"><b>Diagnostics</b><small>Copies versions, settings, recent errors and the log, to paste to Claude.</small></div><button data-s="diag">Copy diagnostics</button></div>
     </div>
     <div class="sett"><h3>About</h3>

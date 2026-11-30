@@ -17,10 +17,19 @@ It runs as a local web app (aiohttp on 127.0.0.1) inside a native window (pywebv
 - `tests/run_tests.py`: the test suite (synthetic audio, throwaway data folder).
 - `build.sh`: runs the tests and builds `dist/MixID-<version>.zip`.
 
+## Install
+Download the latest **MixID-x.x.x.dmg** from [Releases](../../releases), open it, and drag MixID into Applications. The DMG includes a picture with every step, including the one-time **Open Anyway** step in System Settings (MixID isn't signed by Apple yet). The first launch installs Homebrew, Python, ffmpeg and yt-dlp in a Terminal window (10 to 20 minutes).
+
+## Release a new version
+1. Bump `APP_VERSION` in `app/server.py`.
+2. Commit, then tag and push: `git tag v4.3.2 && git push origin main v4.3.2`.
+3. GitHub Actions (`.github/workflows/release.yml`) runs the tests on a Mac, builds the DMG with `scripts/make_dmg.sh` and publishes it as a Release.
+
 ## Build
 ```
 ./build.sh                 # tests + zip
 SKIP_TESTS=1 ./build.sh    # zip only
+./scripts/make_dmg.sh      # tests + DMG (macOS only)
 ```
 Install by unzipping into /Applications, or from inside the app: **Settings > Install an update**.
 

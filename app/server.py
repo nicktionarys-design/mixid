@@ -27,7 +27,7 @@ import safeio
 
 HERE = Path(__file__).resolve().parent
 SETTINGS_FILE = core.HOME / "settings.json"
-APP_VERSION = "4.3.1"
+APP_VERSION = "4.3.2"
 DEFAULT_SETTINGS = {"hide_single": False, "rest_enabled": True, "rest_start_min": 10, "rest_max_min": 60, "rest_trigger": 6,
                     "memory_enabled": True, "wishlist_hidden": [], "night_start": "23:00", "night_end": "07:00", "max_concurrent": 2, "delay": 1.5, "default_interval": 15, "default_mode": "smart",
                     "spotify_client_id": "",
@@ -2494,25 +2494,41 @@ def make_app(mgr: Manager, mode: str, quit_event: threading.Event):
             return web.json_response({"error": "MixID isn't running from an app bundle, so it can't replace itself."}, status=400)
         reader = await request.multipart()
         part = await reader.next()
-        if not part or not (part.filename or "").lower().endswith(".zip"):
-            return web.json_response({"error": "Pick the MixID zip file."}, status=400)
+        fname = (part.filename or "").lower() if part else ""
+        if not part or not fname.endswith((".zip", ".dmg")):
+            return web.json_response({"error": "Pick the MixID .dmg (or .zip) file."}, status=400)
         up = core.HOME / "update"
         if up.exists():
             shutil.rmtree(up, ignore_errors=True)
         up.mkdir(parents=True)
-        zp = up / "new.zip"
+        zp = up / ("new.dmg" if fname.endswith(".dmg") else "new.zip")
         with open(zp, "wb") as f:
             while chunk := await part.read_chunk(1 << 20):
                 f.write(chunk)
 
         def stage():
-            if not zipfile.is_zipfile(zp):
-                raise ValueError("That file isn't a zip.")
             st = up / "stage"
             st.mkdir()
-            r = subprocess.run(["ditto", "-x", "-k", str(zp), str(st)], capture_output=True)   # keeps permissions
-            if r.returncode != 0:
-                raise ValueError("Couldn't unpack the zip.")
+            if zp.suffix == ".dmg":
+                mnt = up / "mnt"
+                mnt.mkdir()
+                r = subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", str(mnt),
+                                    str(zp)], capture_output=True, timeout=120)
+                if r.returncode != 0:
+                    raise ValueError("Couldn't open that DMG.")
+                try:
+                    src = mnt / "MixID.app"
+                    if not src.exists():
+                        raise ValueError("That DMG doesn't contain MixID.app.")
+                    subprocess.run(["ditto", str(src), str(st / "MixID.app")], check=True, timeout=300)
+                finally:
+                    subprocess.run(["hdiutil", "detach", "-force", str(mnt)], capture_output=True, timeout=60)
+            else:
+                if not zipfile.is_zipfile(zp):
+                    raise ValueError("That file isn't a zip.")
+                r = subprocess.run(["ditto", "-x", "-k", str(zp), str(st)], capture_output=True)   # keeps permissions
+                if r.returncode != 0:
+                    raise ValueError("Couldn't unpack the zip.")
             apps = [a for a in st.rglob("MixID.app") if (a / "Contents" / "Resources" / "server.py").exists()]
             if not apps:
                 raise ValueError("That zip doesn't contain MixID.app.")
